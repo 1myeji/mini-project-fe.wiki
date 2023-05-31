@@ -222,3 +222,111 @@ interface DaumData {
     )
   )}
 ```
+## 2. 위시리스트 페이지
+**장바구니 페이지와 동작방식, 디자인이 비슷합니다.**
+
+<img src="https://github.com/1myeji/mini-project-fe/assets/106291546/446595ea-21bd-478b-aa7e-296c3b3f0d17" width="20%" height="20%"/>
+
+```jsx
+// (page/user/WishList.tsx)
+// RTK Query 사용
+const { data: wishlist, isLoading, isFetching } = useGetWishListQuery("");
+const [deleteWishList] = useDeleteWishListMutation();
+const [addCart] = useAddCartMutation();
+
+// 각 위시리스트 아이템
+{wishlist?.data?.map((value: DaumData) => (
+  <WishListElement
+    wishlistData={value}
+    addCart={addCart}
+    deleteWishList={deleteWishList}
+    key={value.productId}
+  />
+))}
+```
+<br/>
+<br/>
+
+**장바구니 담기 버튼 클릭**
+
+```jsx
+// (WishListElement.tsx)
+const { data: cart } = useGetCartQuery(''); // 장바구니 list
+const [addModal, setAddModal] = useState(false);
+
+<button
+  onClick={(event) => {
+    event.stopPropagation();
+    setAddModal(true);
+  }}
+> 담기 </button>
+
+{addModal && (
+  <ConfirmModal
+    title='장바구니에 담으시겠습니까?'
+    description=''
+    onConfirm={async () => {
+      const find = cart?.data.find(
+        (value) => value.productId === wishlistData.productId,
+      );
+      if (find) {
+        setAddModal(false);
+        setAlertModal(true);
+        return;
+      }
+      await addCart({ productId: wishlistData.productId });
+      await deleteWishList(wishlistData.productId);
+      setAddModal(false);
+    }}
+    onCancel={() => setAddModal(false)}
+  />
+)}
+
+{alertModal && (
+  <AlertModal
+    setAlertModal={setAlertModal}
+    content='이미 존재하는 상품입니다.'
+  />
+)}
+```
+
+- 위시리스트에서 장바구니로 상품을 이동시키고 싶을 때, find 메소드를 사용하여 이미 장바구니에 담긴 상품이라면, AlertModal을 띄워 주었습니다.
+- 장바구니에 담기지 않은 상품이면 addCart를 통해 장바구니에 넣어주고, 위시리스트에서 제거해주었습니다.
+<br/>
+<br/>
+
+**각 상품의 상세페이지에서 하트아이콘을 눌러 위시리스트에 추가**
+
+<img src="https://github.com/1myeji/mini-project-fe/assets/106291546/fc65032b-b365-4af2-9af4-ad1d14dc1892" width="20%" height="20%"/>
+
+```jsx
+// 상품상세페이지 - 하트아이콘
+<div
+  onClick={() => {
+    setLike(!like);
+  }}
+>
+  {like ? (
+    <AiFillHeart className='text-orange' />
+  ) : (
+    <AiOutlineHeart className='text-gray' />
+  )}
+</div>
+```
+
+```jsx
+const [detail, setDetail] = useState<IProduct>(); // detail은 상세페이지 상품의 정보를 담고 있음
+const [like, setLike] = useState(false);
+
+useEffect(() => {
+  if (like) {
+    addWishList({
+      productId: detail?.productId,
+    });
+  } else {
+    deleteWishList(detail?.productId);
+  }
+}, [like]);
+```
+
+- like state를 사용하여 위시리스트 추가, 삭제 기능을 구현했습니다.
