@@ -1,10 +1,8 @@
-# 1. 장바구니 페이지
-- 각 상품의 상세페이지에서 장바구니에 상품을 담을 수 있도록 했습니다.
+## **1. 장바구니 페이지**
+- **각 상품의 상세페이지에서 장바구니에 상품을 담을 수 있도록 했습니다.**
+<img src="https://github.com/1myeji/mini-project-fe/assets/106291546/843744f8-5c01-4183-ad2a-73f68ff35be1" width="18%" height="18%"/>
     
-![image](https://github.com/1myeji/mini-project-fe/assets/106291546/843744f8-5c01-4183-ad2a-73f68ff35be1)
-
-    
-- RTK-Query를 사용하여 API 통신을 했습니다.
+- **RTK-Query를 사용하여 API 통신을 했습니다.**
     
     ```jsx
     import { createApi } from "@reduxjs/toolkit/query/react";
@@ -63,10 +61,9 @@
         ```
         
 
-- 전체선택 input(checkbox)
-    
-![image](https://github.com/1myeji/mini-project-fe/assets/106291546/160ce48c-a9eb-45d0-99a7-9f213e6869e9)
-    
+- **전체선택 input(checkbox)**    
+ <img src="https://github.com/1myeji/mini-project-fe/assets/106291546/160ce48c-a9eb-45d0-99a7-9f213e6869e9" width="18%" height="18%"/>  
+ 
 ```jsx
 // 전체선택 checkbox
 <input
@@ -110,7 +107,7 @@ interface DaumData {
     - 전체 선택 체크박스의 상태가 변경될 때마다 각 장바구니 아이템의 isChecked 속성을 !selectAll로 변경해줬습니다.
 
     
-- 각 장바구니 아이템의 체크박스 상태 변경
+- **각 장바구니 아이템의 체크박스 상태 변경**
     
     ```jsx
     {items?.map((value: DaumData) => (
@@ -155,7 +152,7 @@ interface DaumData {
         - 전체 선택 체크박스 상태도 신경써줘야 했습니다.
         - 만약 updatedItems의 모든 요소에 대해 isChecked 속성이 참이면 true, 그렇지 않으면 false를 반환하도록 했습니다.
     
-- 장바구니에 담긴 상품 신청하기
+- **장바구니에 담긴 상품 신청하기**
     
     ```jsx
     let orderList = []; // 신청상품 리스트
@@ -199,3 +196,29 @@ interface DaumData {
     ```
     
     - 장바구니 item들 중에 isChecked 속성이 true인 요소가 있다면 isValid를 true로 바꿔주고, true인 요소가 없다면 isValid를 false로 바꿔줬습니다.
+
+- **모든 페이지에서 상품이 없을 경우**
+<img src="https://github.com/1myeji/mini-project-fe/assets/106291546/a3424674-27ab-4e01-9fe9-21524f52e3c6" width="18%" height="18%"/>
+
+  - 빈화면을 구성하여 사용자에게 다음 행동에 대한 힌트와 함께 정보를 제공해주었습니다.
+    
+- **로딩중일 때, Skeleton UI**
+  - 더 나은 사용자 경험을 위해 Skeleton 컴포넌트를 만들었습니다.
+<img src="https://github.com/1myeji/mini-project-fe/assets/106291546/5f9e56e6-66b2-4508-893b-ad0697a790d1" width="18%" height="18%"/>
+
+```jsx
+{isLoading || isFetching ? (
+    <SkeletonWishListElement />
+  ) : (
+    items?.length === 0 && (
+      <EmptyCart>
+        <MdOutlineShoppingCart className="text-7xl" />
+        <p className="text-center font-extrabold text-lg">
+          장바구니에
+          <br />
+          담긴 상품이 없습니다.
+        </p>
+      </EmptyCart>
+    )
+  )}
+```
