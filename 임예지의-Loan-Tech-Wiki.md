@@ -330,3 +330,53 @@ useEffect(() => {
 ```
 
 - like state를 사용하여 위시리스트 추가, 삭제 기능을 구현했습니다.
+
+## 3. 신청 내역 페이지
+
+**신청 내역을 보여주는 페이지입니다. 신청관련 API에서도 RTK-Query를 사용하여 코드를 작성했습니다.**
+
+<img src="https://github.com/1myeji/mini-project-fe/assets/106291546/c4380459-7872-4a19-98e7-598143f44573" width="20%" height="20%"/>
+
+- 신청 내역 페이지에서 신청 취소 할 수 있도록 했습니다.
+
+**금융 상품 신청하기**
+
+<img src="https://github.com/1myeji/mini-project-fe/assets/106291546/26f65a75-9009-45e4-883b-c509968b0112" width="20%" height="20%"/>
+<img src="https://github.com/1myeji/mini-project-fe/assets/106291546/80b10f31-49a4-411c-a235-74f9f66bc699" width="20%" height="20%"/>
+<br/>
+<br/>
+
+```jsx
+{allOrderModal && (
+  <ConfirmModal
+    title="신청하시겠습니까?"
+    description=""
+    onConfirm={async () => {
+      const res = await addOrderList({
+        products_id_list: [...orderList],
+      });
+      if (!res.data) {
+        setAllOrderModal(false);
+        setOverAmount(true);
+      } else {
+        orderList.map(async (value: number) => {
+          await deleteCart(value);
+        });
+        setAllOrderModal(false);
+        navigate("/user/orderlist");
+      }
+    }}
+    onCancel={() => setAllOrderModal(false)}
+  />
+)}
+
+{overAmount && (
+  <AlertModal
+    setAlertModal={setOverAmount}
+    content="대출 가능 금액을 초과하였습니다."
+  />
+)}
+```
+
+- 신청하기 버튼 클릭 시, orderList안에 있는 상품들을 신청해주고, 장바구니에서 제거해주었습니다.
+- 대출 가능 금액이 초과한 경우, AlertModal을 띄워주었습니다.
