@@ -1,0 +1,201 @@
+# 1. 장바구니 페이지
+- 각 상품의 상세페이지에서 장바구니에 상품을 담을 수 있도록 했습니다.
+    
+![image](https://github.com/1myeji/mini-project-fe/assets/106291546/843744f8-5c01-4183-ad2a-73f68ff35be1)
+
+    
+- RTK-Query를 사용하여 API 통신을 했습니다.
+    
+    ```jsx
+    import { createApi } from "@reduxjs/toolkit/query/react";
+    import { base } from "./apiSlice";
+    
+    export const cartApi = createApi({
+      reducerPath: "cartApi",
+      baseQuery: base,
+      tagTypes: ["Cart"], // 캐싱에 사용될 태그의 타입
+      endpoints: builder => ({
+        getCart: builder.query<IData, String>({
+          query: () => "/baskets",
+          providesTags: ["Cart"], // 받아온 데이터에 태그 부여
+        }),
+        addCart: builder.mutation({
+          query: (cartData: IProductId) => {
+            return {
+              url: "/baskets",
+              method: "POST",
+              body: cartData,
+            };
+          },
+          invalidatesTags: ["Cart"],
+        }),
+        deleteCart: builder.mutation({
+          query: productId => ({
+            url: `/baskets/${productId}`,
+            method: "DELETE",
+          }),
+          invalidatesTags: ["Cart"],
+        }),
+      }),
+    });
+    
+    export const { useGetCartQuery, useAddCartMutation, useDeleteCartMutation } =
+      cartApi;
+    ```
+    
+    ```jsx
+    const { data: cart, isLoading, isFetching } = useGetCartQuery("");
+    const [items, setItems] = useState([]); // 장바구니 아이템 배열
+    
+    useEffect(() => {
+      if (cart?.data) {
+        setItems([...cart.data]);
+      }
+    }, [cart]);
+    ```
+    
+    - items에 장바구니 아이템 배열을 다시 넣어준 이유는 밑에 전체선택 관련한 로직을 짜야했기 때문입니다.
+    - 장바구니 아이템 추가, 삭제
+        
+        ```jsx
+        const [deleteCart] = useDeleteCartMutation();
+        const [addOrderList] = useAddOrderListMutation();
+        ```
+        
+
+- 전체선택 input(checkbox)
+    
+![image](https://github.com/1myeji/mini-project-fe/assets/106291546/160ce48c-a9eb-45d0-99a7-9f213e6869e9)
+    
+```jsx
+// 전체선택 checkbox
+<input
+  type='checkbox'
+  id='select-all'
+  checked={selectAll}
+  onChange={handleSelectAllCheckboxChange}
+/>
+
+const [selectAll, setSelectAll] = useState(false); // 전체 선택 체크박스 상태
+
+// 전체 선택 체크박스의 상태 변경 이벤트 핸들러
+const handleSelectAllCheckboxChange = () => {
+  const updatedItems = items.map(item => {
+    return {
+      ...item,
+      isChecked: !selectAll,
+    };
+  });
+  setItems(updatedItems);
+  setSelectAll(!selectAll);
+};
+```
+```jsx
+// 장바구니 item 객체
+interface DaumData {
+  productId: string;
+  brand: string;
+  logo: string;
+  name: string;
+  price: number;
+  detail: string;
+  rate: number;
+  recommend: boolean;
+}
+```
+- 장바구니 item 객체에 isChecked 속성을 만들어줬습니다. (선택된 체크박스 구분하기 위해)
+- checked={selectAll}
+    - checked=”true” or “false” (selectAll state로 관리)
+- onChange={handleSelectAllCheckboxChange}
+    - 전체 선택 체크박스의 상태가 변경될 때마다 각 장바구니 아이템의 isChecked 속성을 !selectAll로 변경해줬습니다.
+
+    
+- 각 장바구니 아이템의 체크박스 상태 변경
+    
+    ```jsx
+    {items?.map((value: DaumData) => (
+      <CartElement
+        cartData={value}
+        deleteCart={deleteCart}
+        addOrderList={addOrderList}
+        key={value.productId}
+        allOrderModal={allOrderModal}
+        setAllOrderModal={setAllOrderModal}
+        handleItemCheckboxChange={handleItemCheckboxChange}
+        orderList={orderList}
+      />
+    ))}
+    
+    // 각 아이템 체크박스 (CartElement.tsx)
+    <input
+      type="checkbox"
+      checked={cartData.isChecked}
+      onChange={() => handleItemCheckboxChange(cartData.productId)}
+    />
+    
+    // 각 아이템 체크박스의 상태 변경 이벤트 핸들러
+    const handleItemCheckboxChange = (productId: string) => {
+      const updatedItems = items.map(item => {
+        if (item?.productId === productId) {
+          return {
+            ...item,
+            isChecked: !item.isChecked,
+          };
+        }
+        return item;
+      });
+      setItems(updatedItems);
+      setSelectAll(updatedItems.every(item => item.isChecked));
+    };
+    ```
+    
+    - onChange={( ) ⇒handleItemCheckboxChange(cartData.productId)}
+        - map 메소드를 사용해 items 배열에 요소 중, productId가 같은 걸 찾아내 isCheked 속성을 변경해주어 items 배열을 업데이트 시켜주었습니다.
+    - setSelectAll(updatedItems.every(item => item.isChecked));
+        - 전체 선택 체크박스 상태도 신경써줘야 했습니다.
+        - 만약 updatedItems의 모든 요소에 대해 isChecked 속성이 참이면 true, 그렇지 않으면 false를 반환하도록 했습니다.
+    
+- 장바구니에 담긴 상품 신청하기
+    
+    ```jsx
+    let orderList = []; // 신청상품 리스트
+    const [allOrderModal, setAllOrderModal] = useState(false); 
+    
+    // 신청상품 리스트 만들기
+    useEffect(() => {
+    	items?.map(value => {
+    		if (value.isChecked) {
+    		  return orderList.push(value.productId);
+    		}
+    	});
+    }, [allOrderModal]);
+    
+    <button
+      className={`block text-center text-3xl ${
+        isValid ? `bg-yellow cursor-pointer` : `bg-gray cursor-not-allowed`
+      } text-white py-6 rounded-t-3xl bottom-0 absolute w-full left-0`}
+      onClick={() => {
+        setAllOrderModal(true);
+      }}
+    >
+      신청하기
+    </button>
+    ```
+    
+    - 신청하기 버튼을 클릭하면, allOrderModal의 상태가 변경되고, isChecked 속성이 true인 장바구니 아이템들의 productId만 orderList배열에 넣어주었습니다. (상품 신청할 때, 필요한 정보가 productId만 있으면 되기 때문에)
+    - 신청하기 버튼 활성화
+    
+    ```jsx
+    const [isValid, setIsValid] = useState(false); // 신청하기 버튼 활성화 상태
+    
+    // 신청하기 버튼 활성화 여부
+    useEffect(() => {
+      const find = items.find(value => {
+        return value.isChecked === true;
+      });
+      if (find) setIsValid(true);
+      else setIsValid(false);
+    }, [items]);
+    ```
+    
+    - 장바구니 item들 중에 isChecked 속성이 true인 요소가 있다면 isValid를 true로 바꿔주고, true인 요소가 없다면 isValid를 false로 바꿔줬습니다.
